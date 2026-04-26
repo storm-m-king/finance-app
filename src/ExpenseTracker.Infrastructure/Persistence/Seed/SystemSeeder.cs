@@ -20,6 +20,7 @@ public sealed class SystemSeeder
     private static readonly Guid SofiAccountId = Guid.Parse("10000000-0000-0000-0000-000000000002");
     private static readonly Guid ChaseAccountId = Guid.Parse("10000000-0000-0000-0000-000000000003");
     private static readonly Guid CapitalOneAccountId = Guid.Parse("10000000-0000-0000-0000-000000000004");
+    private static readonly Guid RocketMoneyAccountId = Guid.Parse("10000000-0000-0000-0000-000000000005");
 
     private readonly IAppLogger _appLogger;
     private readonly ISqliteConnectionFactory _factory;
@@ -110,6 +111,16 @@ public sealed class SystemSeeder
                     DescriptionHeader = "Description",
                     AmountHeader = "Amount",
                     NormalizedDescriptionHeader = "Description,Transaction Date,Category,Type,Memo",
+                },
+                new
+                {
+                    ProfileKey = "rocketmoney.v1",
+                    ProfileName = "Rocket Money",
+                    ExpectedHeaderCsv = "Date,Original Date,Account Type,Account Name,Account Number,Institution Name,Name,Custom Name,Amount,Description,Category,Note,Ignored From,Tax Deductible,Transaction Tags",
+                    DateHeader = "Date",
+                    DescriptionHeader = "Description",
+                    AmountHeader = "Amount",
+                    NormalizedDescriptionHeader = "Description,Name,Account Name,Account Number,Category",
                 }
             });
     }
@@ -156,6 +167,14 @@ public sealed class SystemSeeder
                     Type = 1, // Credit
                     CreditSignConvention = 1, // CreditPositive_DebitNegative
                     ImportProfileKey = "chase.v1"
+                },
+                new
+                {
+                    Id = RocketMoneyAccountId.ToString(),
+                    Name = "Rocket Money",
+                    Type = 0, // Checking (aggregator)
+                    CreditSignConvention = 2, // CreditNegative_DebitPositive
+                    ImportProfileKey = "rocketmoney.v1"
                 }
             });
     }

@@ -35,14 +35,16 @@ public sealed class TransactionService : ITransactionService
 
         var toInsert = new List<Domain.Transaction.Transaction>();
         var skippedDuplicates = 0;
+        var seenFingerprints = new HashSet<string>(StringComparer.Ordinal);
         var now = DateTimeOffset.UtcNow;
 
         foreach (var row in previewRows)
         {
             ct.ThrowIfCancellationRequested();
 
-            // Deduplication: skip if fingerprint already exists
-            if (await _transactionRepository.ExistsByFingerprintAsync(row.Fingerprint, ct).ConfigureAwait(false))
+            // Deduplication: skip if fingerprint already exists in DB or current batch
+            if (!seenFingerprints.Add(row.Fingerprint) ||
+                await _transactionRepository.ExistsByFingerprintAsync(row.Fingerprint, ct).ConfigureAwait(false))
             {
                 skippedDuplicates++;
                 continue;

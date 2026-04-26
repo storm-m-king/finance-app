@@ -225,8 +225,7 @@ public sealed class TransactionRepository : ITransactionRepository
         VALUES (@id, @account_id, @posted_date, @amount_cents, @raw_description,
                 @normalized_description, @category_id, @status, @is_transfer,
                 @notes, @source_file_name, @import_timestamp, @fingerprint)
-        ON CONFLICT(id) DO UPDATE SET
-            account_id = excluded.account_id,
+        ON CONFLICT(account_id, fingerprint) DO UPDATE SET
             posted_date = excluded.posted_date,
             amount_cents = excluded.amount_cents,
             raw_description = excluded.raw_description,
@@ -236,8 +235,7 @@ public sealed class TransactionRepository : ITransactionRepository
             is_transfer = excluded.is_transfer,
             notes = excluded.notes,
             source_file_name = excluded.source_file_name,
-            import_timestamp = excluded.import_timestamp,
-            fingerprint = excluded.fingerprint;
+            import_timestamp = excluded.import_timestamp;
     ";
 
     // ─── Mapping ────────────────────────────────────────────────────
