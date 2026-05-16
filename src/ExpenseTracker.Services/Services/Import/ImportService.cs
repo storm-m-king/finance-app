@@ -15,6 +15,7 @@ public sealed class ImportService : IImportService
     private readonly IAccountRepository _accountRepository;
     private readonly IRuleService _ruleService;
     private readonly ICategoryRepository _categoryRepository;
+    private readonly IFingerprintService _fingerprintService;
 
     /// <summary>
     /// Creates an import service.
@@ -25,7 +26,8 @@ public sealed class ImportService : IImportService
         IImportProfileRepository profileRepository, 
         IAccountRepository accountRepository,
         IRuleService ruleService,
-        ICategoryRepository categoryRepository)
+        ICategoryRepository categoryRepository,
+        IFingerprintService fingerprintService)
     {
         _logger = applogger ?? throw new ArgumentNullException(nameof(applogger));
         _profileResolver = profileResolver ?? throw new ArgumentNullException(nameof(profileResolver));
@@ -33,6 +35,7 @@ public sealed class ImportService : IImportService
         _accountRepository = accountRepository ?? throw new ArgumentNullException(nameof(accountRepository));
         _ruleService = ruleService ?? throw new ArgumentNullException(nameof(ruleService));
         _categoryRepository = categoryRepository ?? throw new ArgumentNullException(nameof(categoryRepository));
+        _fingerprintService = fingerprintService ?? throw new ArgumentNullException(nameof(fingerprintService));
     }
 
     public async Task<IReadOnlyList<IImportProfile>> GetAllProfilesAsync(CancellationToken ct = default)
@@ -53,7 +56,22 @@ public sealed class ImportService : IImportService
             if(account == null) throw new ArgumentNullException(nameof(account));
             accountId = account.Id;
             _logger.Info($"[ImportService] Retrieving Preview for ImportProfile with AccountId: {accountId} and Path: {csvPath}");
-            return await profile.PreviewAsync(accountId, csvPath, ct);
+            var rows = await profile.PreviewAsync(accountId, csvPath, ct);
+
+            // Normalize amounts so the database always stores debits as negative, deposits as positive.
+            // Recompute fingerprints so they reflect the normalized amount actually stored.
+            if (account.CreditSignConvention == CreditSignConvention.CreditNegative_DebitPositive)
+            {
+                rows = rows.Select(r =>
+                {
+                    var flipped = -r.AmountCents;
+                    var newFingerprint = _fingerprintService.Compute(
+                        r.AccountId, r.PostedDate, r.NormalizedDescription, flipped);
+                    return r with { AmountCents = flipped, Fingerprint = newFingerprint };
+                }).ToList();
+            }
+
+            return rows;
         });
         
         _logger.Info($"[ImportService] Retrieved Preview for ImportProfile with AccountId: {accountId}. " +

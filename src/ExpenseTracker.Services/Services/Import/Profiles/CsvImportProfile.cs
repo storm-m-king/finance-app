@@ -86,7 +86,9 @@ public sealed class CsvImportProfile : ICsvImportProfile
 
             var normalized = BuildNormalizedDescription(row);
 
-            var fingerprint = _fingerprintService.Compute(accountId, postedDate, rawDescription, amountCents);
+            // Use normalized description for fingerprint — it includes account-distinguishing
+            // fields (e.g. Account Name, Account Number) needed by aggregator profiles.
+            var fingerprint = _fingerprintService.Compute(accountId, postedDate, normalized, amountCents);
 
             results.Add(new TransactionPreviewRow(
                 TransactionId: Guid.NewGuid(),
