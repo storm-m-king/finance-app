@@ -4,6 +4,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Threading;
+using ExpenseTracker.Infrastructure.Api;
 using Pty.Net;
 
 namespace ExpenseTracker.UI.Features.Dashboard;
@@ -16,6 +17,7 @@ public class TerminalSession
 {
     private IPtyConnection? _pty;
     private CancellationTokenSource? _readCts;
+    private readonly QueryServer _queryServer;
 
     public TerminalEmulator Emulator { get; private set; }
     public bool IsConnected => _pty != null;
@@ -27,8 +29,9 @@ public class TerminalSession
     /// </summary>
     public event Action? DisplayChanged;
 
-    public TerminalSession()
+    public TerminalSession(QueryServer queryServer)
     {
+        _queryServer = queryServer;
         Emulator = new TerminalEmulator(Columns, Rows);
         Emulator.DisplayChanged += () => DisplayChanged?.Invoke();
         Emulator.SendData += data => WriteToPty(data);
@@ -46,11 +49,7 @@ public class TerminalSession
             Rows = Rows,
             Cols = Columns,
             CommandLine = isWindows ? Array.Empty<string>() : new[] { "--login" },
-            Environment = new Dictionary<string, string>
-            {
-                ["TERM"] = "xterm-256color",
-                ["COLORTERM"] = "truecolor"
-            }
+            Environment = GetEnvironmentWithTermSettings()
         };
 
         _pty = await PtyProvider.SpawnAsync(options, CancellationToken.None);
@@ -90,6 +89,21 @@ public class TerminalSession
         try { _pty?.Kill(); } catch { }
         _pty?.Dispose();
         _pty = null;
+    }
+
+    private Dictionary<string, string> GetEnvironmentWithTermSettings()
+    {
+        var env = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (System.Collections.DictionaryEntry entry in System.Environment.GetEnvironmentVariables())
+        {
+            if (entry.Key is string key && entry.Value is string value)
+                env[key] = value;
+        }
+        env["TERM"] = "xterm-256color";
+        env["COLORTERM"] = "truecolor";
+        env["ET_API_PORT"] = _queryServer.Port.ToString();
+        env["ET_API_TOKEN"] = _queryServer.BearerToken;
+        return env;
     }
 
     private async Task ReadPtyLoopAsync(CancellationToken ct)

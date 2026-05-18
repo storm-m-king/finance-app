@@ -333,7 +333,8 @@ public sealed class RuleRepository : IRuleRepository
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        WriteIndented = false
+        WriteIndented = false,
+        MaxDepth = 32
     };
 
     private sealed class ConditionNode

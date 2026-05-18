@@ -353,10 +353,10 @@ public sealed class TransactionsViewModel : ViewModelBase
             // Switch to UI thread for collection updates
             await Dispatcher.UIThread.InvokeAsync(() => PopulateUI(categories, transactions));
         }
-        catch (Exception ex)
+        catch (Exception)
         {
             await Dispatcher.UIThread.InvokeAsync(() =>
-                SummaryText = $"Error loading transactions: {ex.Message}");
+                SummaryText = "Error loading transactions. Please restart the application.");
         }
     }
 

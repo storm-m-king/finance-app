@@ -94,9 +94,9 @@ public sealed class ImportViewModel : ViewModelBase
         );
 
         // optional: surface errors (won't crash UI)
-        LoadProfiles.ThrownExceptions.Subscribe(ex =>
+        LoadProfiles.ThrownExceptions.Subscribe(_ =>
         {
-            ProfilesLoadError = ex.Message;
+            ProfilesLoadError = "Failed to load import profiles. Please restart the application.";
         });
     }
 

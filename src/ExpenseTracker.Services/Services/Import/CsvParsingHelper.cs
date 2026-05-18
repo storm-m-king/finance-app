@@ -6,6 +6,17 @@ namespace ExpenseTracker.Services.Services.Import;
 
 internal static class CsvParsingHelper
 {
+    /// <summary>
+    /// Maximum number of rows to parse from a single CSV file.
+    /// Bank statements rarely exceed 10K transactions per file.
+    /// </summary>
+    private const int MaxRowCount = 50_000;
+
+    /// <summary>
+    /// Maximum length of any single field value (characters).
+    /// </summary>
+    private const int MaxFieldLength = 4_096;
+
     public static async Task<IReadOnlyList<IDictionary<string, string>>> ReadRowsAsync(
         string filePath,
         CancellationToken ct = default)
@@ -35,11 +46,16 @@ internal static class CsvParsingHelper
         {
             ct.ThrowIfCancellationRequested();
 
+            if (rows.Count >= MaxRowCount)
+                throw new InvalidOperationException(
+                    $"CSV file exceeds the maximum of {MaxRowCount:N0} rows.");
+
             var record = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             foreach (var header in headers)
             {
-                // GetField reads the parsed field (handles quoted commas, unquoted values, etc.)
                 var value = csv.GetField(header) ?? string.Empty;
+                if (value.Length > MaxFieldLength)
+                    value = value[..MaxFieldLength];
                 record[header] = value;
             }
 

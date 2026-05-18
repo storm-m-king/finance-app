@@ -2,7 +2,6 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Reactive;
 using System.Reactive.Linq;
-using ExpenseTracker.Infrastructure.Configuration;
 using ExpenseTracker.Domain.Category;
 using ExpenseTracker.Domain.Rules;
 using ExpenseTracker.Services.Contracts;
@@ -114,64 +113,16 @@ public sealed class PreviewImportViewModel : ViewModelBase
         // Apply any user overrides from the preview grid
         var overriddenRows = ApplyUserOverrides(finalRows);
 
-        // Backup the imported CSV to the Imports directory
-        var backupFileName = BackupImportFile(_selectedFilePath);
+        // Store the original filename for provenance tracking (no file copy)
+        var sourceFileName = Path.GetFileName(_selectedFilePath);
 
-        // Persist transactions — store only the backup filename, not the full path
         var importedCount = await _transactionService.ImportTransactionsAsync(
-            overriddenRows, backupFileName);
+            overriddenRows, sourceFileName);
 
         _onImport(importedCount);
     }
 
-    /// <summary>
-    /// Copies the source CSV into the Imports directory.
-    /// If a file with the same name already exists and has identical contents, reuses it.
-    /// If contents differ, appends (1), (2), etc. until a unique name is found.
-    /// Returns the backup filename only (not the full path).
-    /// </summary>
-    private static string BackupImportFile(string sourcePath)
-    {
-        var importsDir = AppPaths.GetImportsDirectory();
-        Directory.CreateDirectory(importsDir);
 
-        var baseName = Path.GetFileNameWithoutExtension(sourcePath);
-        var ext = Path.GetExtension(sourcePath);
-        var candidateName = $"{baseName}{ext}";
-        var candidatePath = Path.Combine(importsDir, candidateName);
-
-        var sourceHash = ComputeFileHash(sourcePath);
-
-        // If file exists with same name, check if contents match
-        if (File.Exists(candidatePath))
-        {
-            if (ComputeFileHash(candidatePath) == sourceHash)
-                return candidateName;
-
-            // Contents differ — find next available (N) suffix
-            var n = 1;
-            do
-            {
-                candidateName = $"{baseName} ({n}){ext}";
-                candidatePath = Path.Combine(importsDir, candidateName);
-
-                if (File.Exists(candidatePath) && ComputeFileHash(candidatePath) == sourceHash)
-                    return candidateName;
-
-                n++;
-            } while (File.Exists(candidatePath));
-        }
-
-        File.Copy(sourcePath, candidatePath, overwrite: false);
-        return candidateName;
-    }
-
-    private static string ComputeFileHash(string filePath)
-    {
-        using var stream = File.OpenRead(filePath);
-        var hashBytes = System.Security.Cryptography.SHA256.HashData(stream);
-        return Convert.ToHexString(hashBytes);
-    }
 
     private IReadOnlyList<ExpenseTracker.Services.DTOs.TransactionPreviewRow> ApplyUserOverrides(
         IReadOnlyList<ExpenseTracker.Services.DTOs.TransactionPreviewRow> rows)
