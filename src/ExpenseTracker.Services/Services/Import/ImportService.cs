@@ -55,7 +55,7 @@ public sealed class ImportService : IImportService
             Account? account = await _accountRepository.GetByImportProfileKeyAsync(importProfileKey);
             if(account == null) throw new ArgumentNullException(nameof(account));
             accountId = account.Id;
-            _logger.Info($"[ImportService] Retrieving Preview for ImportProfile with AccountId: {accountId} and Path: {csvPath}");
+            _logger.Info($"[ImportService] Retrieving Preview for ImportProfile with AccountId: {accountId}");
             var rows = await profile.PreviewAsync(accountId, csvPath, ct);
 
             // Normalize amounts so the database always stores debits as negative, deposits as positive.

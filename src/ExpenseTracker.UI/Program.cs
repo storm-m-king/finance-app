@@ -1,11 +1,13 @@
 using Avalonia;
 using Avalonia.ReactiveUI;
+using ExpenseTracker.Infrastructure.Api;
 using ExpenseTracker.Infrastructure.Configuration;
 using ExpenseTracker.Infrastructure.Logging;
 using ExpenseTracker.Infrastructure.Persistence;
 using ExpenseTracker.Infrastructure.Persistence.Repositories;
 using ExpenseTracker.Infrastructure.Persistence.Seed;
 using ExpenseTracker.Infrastructure.Platform;
+using ExpenseTracker.Infrastructure.Security;
 using ExpenseTracker.Services;
 using ExpenseTracker.Services.Contracts;
 using ExpenseTracker.Services.Services.FingerPrint;
@@ -53,6 +55,17 @@ internal static class Program
     [STAThread]
     public static async Task Main(string[] args)
     {
+        // Prevent multiple instances from corrupting the shared SQLite database.
+        using var mutex = new Mutex(true, "ExpenseTracker_SingleInstance", out bool createdNew);
+        if (!createdNew)
+        {
+            // Another instance is already running.
+            return;
+        }
+
+        // Initialize the SQLCipher provider before any SQLite usage.
+        SQLitePCL.Batteries_V2.Init();
+
         // Create and configure the dependency injection container.
         var services = new ServiceCollection();
         Services = ConfigureServices(services);
@@ -83,12 +96,18 @@ internal static class Program
         Services.GetRequiredService<IImportProfileRegistry>()
             .InitializeRegistry(profiles);
 
+        // Start the local query API for the embedded copilot terminal.
+        var queryServer = Services.GetRequiredService<QueryServer>();
+        queryServer.Start();
+
         // Start the Avalonia desktop application.
         // This call blocks until the application exits.
         appLogger.Trace("app.run", () =>
         {
             BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
         });
+
+        queryServer.Dispose();
     }
 
     /// <summary>
@@ -104,6 +123,14 @@ internal static class Program
         services.AddSingleton<ISqliteConnectionFactory, SqliteConnectionFactory>();
         services.AddSingleton<IImportProfileResolver, ImportProfileResolver>();
         services.AddSingleton<IImportProfileRegistry, ImportProfileRegistry>();
+
+        // Key management (platform-specific encryption key storage).
+        if (OperatingSystem.IsWindows())
+            services.AddSingleton<IKeyManager, WindowsKeyManager>();
+        else if (OperatingSystem.IsMacOS())
+            services.AddSingleton<IKeyManager, MacKeyManager>();
+        else
+            services.AddSingleton<IKeyManager, LinuxKeyManager>();
 
         // Platform-specific services (strategy pattern)
         if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
@@ -129,6 +156,9 @@ internal static class Program
 
         // Terminal session (singleton — survives navigation between screens)
         services.AddSingleton<TerminalSession>();
+        
+        // Local query API for embedded copilot terminal.
+        services.AddSingleton<QueryServer>();
         
 
         // Short-lived startup helpers used during application initialization.

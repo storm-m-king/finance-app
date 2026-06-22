@@ -7,9 +7,17 @@ namespace ExpenseTracker.Infrastructure.Persistence;
 
 /// <summary>
 /// Factory for retrieving connections to the db for executing queries.
+/// All connections use SQLCipher encryption with a DPAPI-managed key.
 /// </summary>
 public sealed class SqliteConnectionFactory : ISqliteConnectionFactory
 {
+    private readonly IKeyManager _keyManager;
+
+    public SqliteConnectionFactory(IKeyManager keyManager)
+    {
+        _keyManager = keyManager;
+    }
+
     // <inheritdoc>
     public IDbConnection CreateOpenConnection()
     {
@@ -20,11 +28,17 @@ public sealed class SqliteConnectionFactory : ISqliteConnectionFactory
         {
             DataSource = AppPaths.GetDatabasePath(),
             Mode = SqliteOpenMode.ReadWriteCreate,
-            Cache = SqliteCacheMode.Shared
+            Password = _keyManager.GetDatabaseKey()
         }.ToString();
 
         var conn = new SqliteConnection(cs);
         conn.Open();
+
+        // Use WAL mode for better concurrent read performance.
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "PRAGMA journal_mode=WAL;";
+        cmd.ExecuteNonQuery();
+
         return conn;
     }
 }

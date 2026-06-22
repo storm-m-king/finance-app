@@ -1,7 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <ItemGroup>
-        <PackageReference Include="Microsoft.Data.Sqlite" Version="8.*" />
+        <PackageReference Include="Microsoft.Data.Sqlite.Core" Version="8.0.16" />
+        <PackageReference Include="SQLitePCLRaw.bundle_e_sqlcipher" Version="2.1.10" />
         <PackageReference Include="Dapper" Version="2.*" />
+        <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.0" />
     </ItemGroup>
     <ItemGroup>
         <ProjectReference Include="..\ExpenseTracker.Domain\ExpenseTracker.Domain.csproj" />

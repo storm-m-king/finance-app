@@ -613,19 +613,6 @@
                                 <Button Background="#1C2A40" BorderThickness="0"
                                         Width="24" Height="24" Padding="0"
                                         CornerRadius="4" Cursor="Hand"
-                                        Click="OpenSourceFileFolder"
-                                        ToolTip.Tip="Open file">
-                                  <Button.Styles>
-                                    <Style Selector="Button:pointerover">
-                                      <Setter Property="Background" Value="#2A3A54"/>
-                                    </Style>
-                                  </Button.Styles>
-                                  <PathIcon Width="12" Height="12" Foreground="#A7B4D1"
-                                            Data="M1,3 L5,3 L7,1 L13,1 L13,11 L1,11 Z M2,5 L12,5 L12,10 L2,10 Z"/>
-                                </Button>
-                                <Button Background="#1C2A40" BorderThickness="0"
-                                        Width="24" Height="24" Padding="0"
-                                        CornerRadius="4" Cursor="Hand"
                                         Click="CopySourceFile"
                                         ToolTip.Tip="Copy">
                                   <Button.Styles>
